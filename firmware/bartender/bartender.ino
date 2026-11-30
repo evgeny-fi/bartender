@@ -174,7 +174,9 @@ void setup() {
     flowMlPerSecond[i] = preferences.getFloat(key, 0.0f);
   }
 
-  if (!LittleFS.begin(false)) Serial.println("LittleFS mount failed; web interface unavailable.");
+  if (!LittleFS.begin(false, "/littlefs", 10, "littlefs")) {
+    Serial.println("LittleFS mount failed; web interface unavailable.");
+  }
   WiFi.mode(WIFI_AP);
   bool apStarted = WiFi.softAP(POURHOUSE_WIFI_SSID, POURHOUSE_WIFI_PASSWORD, 1, 0, 4);
   Serial.printf("Access point %s · %s · IP %s\n", POURHOUSE_WIFI_SSID, apStarted ? "ready" : "failed", WiFi.softAPIP().toString().c_str());
