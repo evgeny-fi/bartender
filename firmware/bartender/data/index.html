@@ -431,6 +431,24 @@
         if (!queue.length) return;
         dispenseActive = true;
         button.textContent = "Stop dispensing";
+        const durations = queue.map(pump => {
+          const amount = selected.amounts[pump];
+          const seconds = Number(pumpFlowRates[pump]) > 0 ? amount / pumpFlowRates[pump] : 1;
+          return Math.max(250, Math.round(seconds * 1000));
+        });
+        try {
+          await controllerPost("/api/sequence", {
+            channels: queue.map(pump => pump.slice(1)).join(","),
+            durations: durations.join(",")
+          });
+        } catch (error) {
+          dispenseActive = false;
+          button.disabled = false;
+          button.textContent = "Let's go";
+          try { await controllerPost("/api/stop"); } catch (_) {}
+          renderPumpIcons(null, `Dispense stopped · ${error.message}`);
+          return;
+        }
         let index = 0;
         const runNextPump = async () => {
           if (!dispenseActive) return;
@@ -442,19 +460,10 @@
             persist();
             return;
           }
-          const pump = queue[index++];
+          const pump = queue[index];
           const amount = selected.amounts[pump];
-          const seconds = Number(pumpFlowRates[pump]) > 0 ? amount / pumpFlowRates[pump] : 1;
-          const durationMs = Math.max(250, Math.round(seconds * 1000));
-          try { await controllerPost("/api/start", { channel: pump.slice(1), ms: String(durationMs) }); }
-          catch (error) {
-            dispenseActive = false;
-            button.disabled = false;
-            button.textContent = "Let's go";
-            try { await controllerPost("/api/stop"); } catch (_) {}
-            renderPumpIcons(null, `Dispense stopped · ${error.message}`);
-            return;
-          }
+          const durationMs = durations[index++];
+          const seconds = durationMs / 1000;
           renderPumpIcons(pump, `Dispensing ${pumpNames[pump]} · ${amount} ml · ${seconds.toFixed(1)} sec`);
           dispenseTimer = setTimeout(() => { void runNextPump(); }, durationMs + 120);
         };

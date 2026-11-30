@@ -22,7 +22,7 @@ const uint8_t pumpPins[CHANNEL_COUNT] = {
 
 WebServer server(80);
 Preferences preferences;
-enum class RunMode : uint8_t { Idle, Timed, Hold };
+enum class RunMode : uint8_t { Idle, Timed, Sequence, Hold };
 RunMode runMode = RunMode::Idle;
 int8_t activeChannel = -1;
 uint32_t stopAt = 0;
@@ -30,6 +30,10 @@ uint32_t holdStartedAt = 0;
 uint32_t lastHeartbeatAt = 0;
 float flowMlPerSecond[CHANNEL_COUNT] = {0, 0, 0, 0};
 bool outputsReady = false;
+uint8_t sequenceChannels[CHANNEL_COUNT] = {0, 0, 0, 0};
+uint32_t sequenceDurations[CHANNEL_COUNT] = {0, 0, 0, 0};
+uint8_t sequenceCount = 0;
+uint8_t sequenceIndex = 0;
 
 bool timeReached(uint32_t now, uint32_t deadline) {
   return static_cast<int32_t>(now - deadline) >= 0;
@@ -60,7 +64,7 @@ void startOutput(uint8_t channel, RunMode mode, uint32_t durationMs = 0) {
   ledcWrite(pumpPins[channel], PWM_FULL);
   activeChannel = channel;
   runMode = mode;
-  if (mode == RunMode::Timed) stopAt = millis() + durationMs;
+  if (mode == RunMode::Timed || mode == RunMode::Sequence) stopAt = millis() + durationMs;
   if (mode == RunMode::Hold) {
     holdStartedAt = millis();
     lastHeartbeatAt = holdStartedAt;
@@ -70,10 +74,10 @@ void startOutput(uint8_t channel, RunMode mode, uint32_t durationMs = 0) {
 
 String statusJson() {
   String json = "{\"ready\":" + String(outputsReady ? "true" : "false") +
-    ",\"mode\":\"" + String(runMode == RunMode::Timed ? "timed" : runMode == RunMode::Hold ? "hold" : "idle") +
+    ",\"mode\":\"" + String(runMode == RunMode::Timed ? "timed" : runMode == RunMode::Sequence ? "sequence" : runMode == RunMode::Hold ? "hold" : "idle") +
     "\",\"activeChannel\":" + String(activeChannel < 0 ? 0 : activeChannel + 1) +
     ",\"remainingMs\":";
-  uint32_t remaining = (runMode == RunMode::Timed || runMode == RunMode::Hold) && !timeReached(millis(), stopAt) ? stopAt - millis() : 0;
+  uint32_t remaining = (runMode == RunMode::Timed || runMode == RunMode::Sequence || runMode == RunMode::Hold) && !timeReached(millis(), stopAt) ? stopAt - millis() : 0;
   json += String(remaining) + ",\"flowMlPerSecond\":[";
   for (uint8_t i = 0; i < CHANNEL_COUNT; ++i) {
     if (i) json += ",";
@@ -92,6 +96,53 @@ void handleStart() {
   if (runMode != RunMode::Idle) return sendJson(409, "{\"ok\":false,\"error\":\"another_output_is_active\"}");
   startOutput(channel, RunMode::Timed, durationMs);
   sendJson(200, "{\"ok\":true,\"channel\":" + String(channel + 1) + ",\"durationMs\":" + String(durationMs) + "}");
+}
+
+void handleSequence() {
+  if (!outputsReady) return sendJson(503, "{\"ok\":false,\"error\":\"outputs_not_ready\"}");
+  if (!server.hasArg("channels") || !server.hasArg("durations")) {
+    return sendJson(400, "{\"ok\":false,\"error\":\"channels_and_durations_required\"}");
+  }
+  if (runMode != RunMode::Idle) return sendJson(409, "{\"ok\":false,\"error\":\"another_output_is_active\"}");
+
+  String channelsArg = server.arg("channels");
+  String durationsArg = server.arg("durations");
+  uint8_t channels[CHANNEL_COUNT];
+  uint32_t durations[CHANNEL_COUNT];
+  uint8_t count = 0;
+  uint32_t totalMs = 0;
+  int channelStart = 0;
+  int durationStart = 0;
+  while (channelStart < channelsArg.length() && durationStart < durationsArg.length()) {
+    if (count >= CHANNEL_COUNT) return sendJson(400, "{\"ok\":false,\"error\":\"too_many_sequence_steps\"}");
+    int channelEnd = channelsArg.indexOf(',', channelStart);
+    int durationEnd = durationsArg.indexOf(',', durationStart);
+    if (channelEnd < 0) channelEnd = channelsArg.length();
+    if (durationEnd < 0) durationEnd = durationsArg.length();
+    int channelNumber = channelsArg.substring(channelStart, channelEnd).toInt();
+    long durationMs = durationsArg.substring(durationStart, durationEnd).toInt();
+    if (channelNumber < 1 || channelNumber > CHANNEL_COUNT || durationMs < 250 || durationMs > MAX_TIMED_RUN_MS) {
+      return sendJson(400, "{\"ok\":false,\"error\":\"invalid_sequence_step\"}");
+    }
+    channels[count] = static_cast<uint8_t>(channelNumber - 1);
+    durations[count] = static_cast<uint32_t>(durationMs);
+    totalMs += durations[count];
+    if (totalMs > MAX_TIMED_RUN_MS) return sendJson(400, "{\"ok\":false,\"error\":\"sequence_too_long\"}");
+    ++count;
+    channelStart = channelEnd + 1;
+    durationStart = durationEnd + 1;
+  }
+  if (count == 0 || channelStart <= channelsArg.length() || durationStart <= durationsArg.length()) {
+    return sendJson(400, "{\"ok\":false,\"error\":\"channel_duration_count_mismatch\"}");
+  }
+  sequenceCount = count;
+  sequenceIndex = 0;
+  for (uint8_t i = 0; i < count; ++i) {
+    sequenceChannels[i] = channels[i];
+    sequenceDurations[i] = durations[i];
+  }
+  startOutput(sequenceChannels[0], RunMode::Sequence, sequenceDurations[0]);
+  sendJson(200, "{\"ok\":true,\"steps\":" + String(sequenceCount) + "}");
 }
 
 void handleHold() {
@@ -114,6 +165,8 @@ void handleHeartbeat() {
 
 void handleStop() {
   outputsOff();
+  sequenceCount = 0;
+  sequenceIndex = 0;
   sendJson(200, "{\"ok\":true,\"activeChannel\":0}");
 }
 
@@ -143,6 +196,7 @@ void serveFile(const char *path, const char *contentType) {
 void setupRoutes() {
   server.on("/api/status", HTTP_GET, []() { sendJson(200, statusJson()); });
   server.on("/api/start", HTTP_POST, handleStart);
+  server.on("/api/sequence", HTTP_POST, handleSequence);
   server.on("/api/hold", HTTP_POST, handleHold);
   server.on("/api/heartbeat", HTTP_POST, handleHeartbeat);
   server.on("/api/stop", HTTP_POST, handleStop);
@@ -188,7 +242,16 @@ void setup() {
 void loop() {
   server.handleClient();
   uint32_t now = millis();
-  if (runMode == RunMode::Timed && timeReached(now, stopAt)) outputsOff();
+  if ((runMode == RunMode::Timed || runMode == RunMode::Sequence) && timeReached(now, stopAt)) {
+    if (runMode == RunMode::Sequence && sequenceIndex + 1 < sequenceCount) {
+      ++sequenceIndex;
+      startOutput(sequenceChannels[sequenceIndex], RunMode::Sequence, sequenceDurations[sequenceIndex]);
+    } else {
+      outputsOff();
+      sequenceCount = 0;
+      sequenceIndex = 0;
+    }
+  }
   if (runMode == RunMode::Hold && (now - lastHeartbeatAt >= HOLD_HEARTBEAT_TIMEOUT_MS || timeReached(now, stopAt))) outputsOff();
   delay(1);
 }
