@@ -1,0 +1,4 @@
+firmware/bartender/config.h
+firmware/bartender/build/
+*.bin
+*.elf

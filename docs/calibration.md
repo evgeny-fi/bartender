@@ -1,33 +1,24 @@
 # Pump calibration
 
-Calibrate each pump independently using the actual tubing, liquid and operating arrangement that will be used in the dispenser.
+Calibrate each pump separately with its actual tubing, liquid, supply voltage, and operating arrangement.
 
 ## Procedure
 
 1. Prime the pump and tubing.
-2. Place the outlet into a graduated cylinder or weigh the dispensed liquid on a suitable scale.
-3. Run the pump for a measured interval (for example, 30–60 seconds).
-4. Record the delivered volume.
-5. Repeat at least three times and calculate the mean flow rate.
-6. Repeat separately for P1–P4. Recalibrate after changing tubing or materially changing the liquid or setup.
+2. Measure the output with a graduated vessel or a suitable scale.
+3. Run the pump for a measured interval and record the delivered milliliters.
+4. Repeat at least three times and use the mean flow rate.
+5. Repeat for P1–P4; recalibrate after changing tubing or setup.
 
-For a timed run:
+`flow_ml_per_second = measured_ml / run_seconds`
 
-`flow_ml_per_min = delivered_volume_ml / runtime_seconds * 60`
+`pump_run_seconds = recipe_volume_ml / flow_ml_per_second`
 
-For a requested volume:
+The Pump Calibration workspace stores the measured rate on the ESP32 and uses it to estimate each recipe channel's runtime. Do not enter a guessed volume as calibration data.
 
-`runtime_seconds = requested_volume_ml / flow_ml_per_min * 60`
-
-Example only: at 70 ml/min, dispensing 50 ml requires approximately 42.9 seconds.
-
-## Calibration record
-
-| Pump | Ingredient | Run 1 (ml/min) | Run 2 (ml/min) | Run 3 (ml/min) | Mean (ml/min) |
-|---|---|---:|---:|---:|---:|
-| P1 | White Rum | | | | |
+| Pump | Ingredient | Run seconds | Measured ml | Mean ml/sec | Date / notes |
+|---|---|---:|---:|---:|---|
+| P1 | Rum | | | | |
 | P2 | Gin | | | | |
-| P3 | Orange Juice | | | | |
-| P4 | Blue Curaçao | | | | |
-
-Record the tubing ID/OD, liquid, supply voltage and test date alongside calibration results. Do not assume all four pumps have identical flow rates.
+| P3 | Orange juice | | | | |
+| P4 | Blue Curaçao syrup | | | | |

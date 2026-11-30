@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1320" height="650" viewBox="0 0 1320 650" role="img" aria-labelledby="title desc">
+  <title id="title">Three 0% Alcohol badge placements for Blue Curaçao Lemonade</title>
+  <desc id="desc">The same cocktail tile with the green 0% Alcohol badge at upper left, centered at top, and upper right.</desc>
+  <defs>
+    <clipPath id="photo1"><rect x="55" y="112" width="360" height="430" rx="18"/></clipPath>
+    <clipPath id="photo2"><rect x="480" y="112" width="360" height="430" rx="18"/></clipPath>
+    <clipPath id="photo3"><rect x="905" y="112" width="360" height="430" rx="18"/></clipPath>
+    <g id="stamp">
+      <rect width="208" height="64" rx="19" fill="#e2f2e7" stroke="#267347" stroke-width="2.5"/>
+      <circle cx="34" cy="32" r="24" fill="#267347"/>
+      <text x="34" y="40" fill="#fff" font-family="Arial, Helvetica, sans-serif" font-size="19" font-weight="800" text-anchor="middle">0%</text>
+      <text x="69" y="39" fill="#205d39" font-family="Arial, Helvetica, sans-serif" font-size="17" font-weight="800" letter-spacing=".7">ALCOHOL</text>
+    </g>
+  </defs>
+  <rect width="1320" height="650" rx="28" fill="#f4f3ed"/>
+  <g font-family="Arial, Helvetica, sans-serif" fill="#25352b">
+    <text x="55" y="54" font-size="19" font-weight="700" letter-spacing="1.5">BLUE CURAÇAO LEMONADE · MENU TILE BADGE PLACEMENTS</text>
+    <g>
+      <rect x="55" y="112" width="360" height="430" rx="18" fill="#fffefa" stroke="#ddd9cf" stroke-width="2"/>
+      <svg x="55" y="112" width="360" height="430" viewBox="0 512 307.2 512" preserveAspectRatio="xMidYMid slice" clip-path="url(#photo1)"><image href="../cocktail-collection.png" x="0" y="0" width="1536" height="1024"/></svg>
+      <use href="#stamp" x="69" y="128"/>
+      <rect x="55" y="490" width="360" height="52" rx="0" fill="#fffefa"/>
+      <text x="75" y="523" font-size="20" font-weight="700">Blue Curaçao Lemonade</text>
+      <text x="55" y="590" font-size="17" font-weight="700">A · TOP LEFT</text>
+      <text x="55" y="616" font-size="14" fill="#667168">Closest to a familiar status badge; easy to scan.</text>
+    </g>
+    <g>
+      <rect x="480" y="112" width="360" height="430" rx="18" fill="#fffefa" stroke="#ddd9cf" stroke-width="2"/>
+      <svg x="480" y="112" width="360" height="430" viewBox="0 512 307.2 512" preserveAspectRatio="xMidYMid slice" clip-path="url(#photo2)"><image href="../cocktail-collection.png" x="0" y="0" width="1536" height="1024"/></svg>
+      <use href="#stamp" x="556" y="293"/>
+      <rect x="480" y="490" width="360" height="52" fill="#fffefa"/>
+      <text x="500" y="523" font-size="20" font-weight="700">Blue Curaçao Lemonade</text>
+      <text x="480" y="590" font-size="17" font-weight="700">B · CENTER OF PHOTO</text>
+      <text x="480" y="616" font-size="14" fill="#667168">Selected placement: centered in the tile image.</text>
+    </g>
+    <g>
+      <rect x="905" y="112" width="360" height="430" rx="18" fill="#fffefa" stroke="#ddd9cf" stroke-width="2"/>
+      <svg x="905" y="112" width="360" height="430" viewBox="0 512 307.2 512" preserveAspectRatio="xMidYMid slice" clip-path="url(#photo3)"><image href="../cocktail-collection.png" x="0" y="0" width="1536" height="1024"/></svg>
+      <use href="#stamp" x="1043" y="128"/>
+      <rect x="905" y="490" width="360" height="52" fill="#fffefa"/>
+      <text x="925" y="523" font-size="20" font-weight="700">Blue Curaçao Lemonade</text>
+      <text x="905" y="590" font-size="17" font-weight="700">C · TOP RIGHT</text>
+      <text x="905" y="616" font-size="14" fill="#667168">Keeps the drink unobstructed; still stands out.</text>
+    </g>
+  </g>
+</svg>
