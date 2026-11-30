@@ -188,7 +188,7 @@ void handleSaveCalibration() {
 void serveFile(const char *path, const char *contentType) {
   File file = LittleFS.open(path, "r");
   if (!file) return server.send(404, "text/plain; charset=utf-8", "Asset not found");
-  server.sendHeader("Cache-Control", "public, max-age=3600");
+  server.sendHeader("Cache-Control", "no-store");
   server.streamFile(file, contentType);
   file.close();
 }
