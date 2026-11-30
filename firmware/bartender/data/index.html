@@ -715,7 +715,7 @@
       setInterval(() => { void refreshControllerStatus(); }, 5000);
       document.addEventListener("click", (event) => {
         if (!root.contains(event.target)) return;
-        if (!menu.hidden && !menu.contains(event.target) && event.target !== menuToggle) {
+        if (!menu.hidden && !menu.contains(event.target) && !menuToggle.contains(event.target)) {
           menu.hidden = true;
           menuToggle.setAttribute("aria-expanded", "false");
         }
